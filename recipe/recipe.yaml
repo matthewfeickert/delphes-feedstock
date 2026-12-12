@@ -60,9 +60,23 @@ tests:
         - DelphesSTDHEP
 
   - script:
+      - bash test_fastjet_unvendored.sh
+    files:
+      recipe:
+        - test_fastjet_unvendored.sh
+    requirements:
+      run:
+        - llvm-tools
+        - grep
+
+  - script:
       - curl -sLO https://github.com/hep-packaging-coordination/conda-forge-test-files/raw/refs/heads/main/delphes/z_ee.hep.gz
       - gunzip z_ee.hep.gz
       - DelphesSTDHEP "${PREFIX}"/cards/delphes_card_CMS.tcl delphes_output.root z_ee.hep
+      # Jet clustering with libfastjet loaded ahead of libDelphes, as in a program
+      # that links both. This segfaults if libDelphes has its own copy of FastJet.
+      - if: linux
+        then: LD_PRELOAD="${PREFIX}/lib/libfastjet.so" DelphesSTDHEP "${PREFIX}"/cards/delphes_card_CMS.tcl delphes_output_preload.root z_ee.hep
 
       # avoid lots of output to stdout
       - root -l -b -q "${PREFIX}"/examples/Example1.C'("delphes_output.root")' &> /dev/null
