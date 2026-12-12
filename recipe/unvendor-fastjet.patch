@@ -1,0 +1,111 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 47cfeea..91026d1 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.5...4.0)
+ 
+ project(Delphes)
+ 
+-add_compile_options(-fPIC -Wall -D_FILE_OFFSET_BITS=64 -DDROP_CGAL)
++add_compile_options(-fPIC -Wall -D_FILE_OFFSET_BITS=64)
+ 
+ # Set the runtime path of the libraries by default but allow to switch it off:
+ option(SET_RPATH "Set runtime path of the ${project} libraries?" ON)
+@@ -30,6 +30,13 @@ set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/cmake")
+ find_package(ROOT REQUIRED COMPONENTS EG Eve Gui GuiHtml)
+ set(CMAKE_CXX_STANDARD ${ROOT_CXX_STANDARD})
+ 
++# Declare FastJet and fjcontrib dependencies
++# (the fastjetcontrib package configuration file finds fastjet itself)
++find_package(fastjetcontrib REQUIRED)
++get_target_property(FASTJET_INCLUDE_DIRS fastjet::fastjet INTERFACE_INCLUDE_DIRECTORIES)
++get_target_property(FASTJETCONTRIB_INCLUDE_DIRS fastjet::contrib::fastjetcontribfragile INTERFACE_INCLUDE_DIRECTORIES)
++include_directories(${FASTJET_INCLUDE_DIRS} ${FASTJETCONTRIB_INCLUDE_DIRS})
++
+ # Declare Pythia8 dependancy
+ find_package(Pythia8)
+ if(PYTHIA8_FOUND)
+@@ -64,7 +71,6 @@ add_library(Delphes SHARED
+   $<TARGET_OBJECTS:classes>
+   $<TARGET_OBJECTS:modules>
+   $<TARGET_OBJECTS:ExRootAnalysis>
+-  $<TARGET_OBJECTS:fastjet>
+   $<TARGET_OBJECTS:tcl>
+   $<TARGET_OBJECTS:Hector>
+   $<TARGET_OBJECTS:PUPPI>
+@@ -72,6 +78,7 @@ add_library(Delphes SHARED
+ )
+ 
+ target_link_libraries(Delphes PUBLIC ROOT::Core ROOT::Hist ROOT::Tree ROOT::MathCore ROOT::Physics ROOT::EG)
++target_link_libraries(Delphes PRIVATE fastjet::fastjet fastjet::fastjettools fastjet::fastjetplugins fastjet::contrib::fastjetcontribfragile)
+ 
+ if(PYTHIA8_FOUND)
+   target_link_libraries(Delphes PUBLIC ${PYTHIA8_LIBRARIES} ${CMAKE_DL_LIBS})
+diff --git a/external/CMakeLists.txt b/external/CMakeLists.txt
+index 83758af..9bd4e7e 100644
+--- a/external/CMakeLists.txt
++++ b/external/CMakeLists.txt
+@@ -1,4 +1,3 @@
+-add_subdirectory(fastjet)
+ add_subdirectory(ExRootAnalysis)
+ add_subdirectory(Hector)
+ add_subdirectory(tcl)
+diff --git a/modules/FastJetFinder.cc b/modules/FastJetFinder.cc
+index 4839c3c..49f43c8 100644
+--- a/modules/FastJetFinder.cc
++++ b/modules/FastJetFinder.cc
+@@ -55,18 +55,18 @@
+ #include "fastjet/Selector.hh"
+ #include "fastjet/tools/JetMedianBackgroundEstimator.hh"
+ 
+-#include "fastjet/plugins/CDFCones/fastjet/CDFJetCluPlugin.hh"
+-#include "fastjet/plugins/CDFCones/fastjet/CDFMidPointPlugin.hh"
+-#include "fastjet/plugins/SISCone/fastjet/SISConePlugin.hh"
++#include "fastjet/CDFJetCluPlugin.hh"
++#include "fastjet/CDFMidPointPlugin.hh"
++#include "fastjet/SISConePlugin.hh"
+ 
+-#include "fastjet/contribs/Nsubjettiness/ExtraRecombiners.hh"
+-#include "fastjet/contribs/Nsubjettiness/Njettiness.hh"
+-#include "fastjet/contribs/Nsubjettiness/NjettinessPlugin.hh"
+-#include "fastjet/contribs/Nsubjettiness/Nsubjettiness.hh"
++#include "fastjet/contrib/ExtraRecombiners.hh"
++#include "fastjet/contrib/Njettiness.hh"
++#include "fastjet/contrib/NjettinessPlugin.hh"
++#include "fastjet/contrib/Nsubjettiness.hh"
+ 
+-#include "fastjet/contribs/ValenciaPlugin/ValenciaPlugin.hh"
++#include "fastjet/contrib/ValenciaPlugin.hh"
+ 
+-#include "fastjet/contribs/RecursiveTools/SoftDrop.hh"
++#include "fastjet/contrib/SoftDrop.hh"
+ #include "fastjet/tools/Filter.hh"
+ #include "fastjet/tools/Pruner.hh"
+ 
+diff --git a/modules/FastJetGridMedianEstimator.cc b/modules/FastJetGridMedianEstimator.cc
+index c1b4465..176a868 100644
+--- a/modules/FastJetGridMedianEstimator.cc
++++ b/modules/FastJetGridMedianEstimator.cc
+@@ -59,14 +59,14 @@
+ 
+ #include "fastjet/tools/GridMedianBackgroundEstimator.hh"
+ 
+-#include "fastjet/plugins/CDFCones/fastjet/CDFJetCluPlugin.hh"
+-#include "fastjet/plugins/CDFCones/fastjet/CDFMidPointPlugin.hh"
+-#include "fastjet/plugins/SISCone/fastjet/SISConePlugin.hh"
+-
+-#include "fastjet/contribs/Nsubjettiness/ExtraRecombiners.hh"
+-#include "fastjet/contribs/Nsubjettiness/Njettiness.hh"
+-#include "fastjet/contribs/Nsubjettiness/NjettinessPlugin.hh"
+-#include "fastjet/contribs/Nsubjettiness/Nsubjettiness.hh"
++#include "fastjet/CDFJetCluPlugin.hh"
++#include "fastjet/CDFMidPointPlugin.hh"
++#include "fastjet/SISConePlugin.hh"
++
++#include "fastjet/contrib/ExtraRecombiners.hh"
++#include "fastjet/contrib/Njettiness.hh"
++#include "fastjet/contrib/NjettinessPlugin.hh"
++#include "fastjet/contrib/Nsubjettiness.hh"
+ 
+ using namespace std;
+ using namespace fastjet;

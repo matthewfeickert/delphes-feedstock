@@ -9,14 +9,19 @@ source:
   url: https://github.com/delphes/delphes/archive/refs/tags/${{ version }}.tar.gz
   sha256: b60d26d2ee2c84b58fbf2cf397fabd0ef3e89d3a0546d843c4ada82cc802d787
   patches:
-    # std::prev_permutation needs <algorithm>, not transitively included on osx
-    - add-missing-algorithm-include.patch
+    # Build against the FastJet and fjcontrib shared libraries instead of the
+    # copy vendored in external/fastjet
+    # c.f. https://github.com/conda-forge/delphes-feedstock/issues/20
+    - unvendor-fastjet.patch
 
 build:
-  number: 4
+  number: 5
   skip:
     - win
   script:
+    # Remove the vendored FastJet so that its headers can not be found before
+    # the ones from fastjet-cxx-devel and fastjet-contrib-devel
+    - rm -r external/fastjet
     # Make the examples location independent by removing the 'external/' prefix
     # in includes to instead use the installed versions
     - grep -r -l "external/" examples/ | xargs sed -i 's|external/||g'
@@ -37,6 +42,10 @@ requirements:
     - root_base
     - root_cxx_standard
     - pythia8
+    - fastjet-cxx
+    - fastjet-cxx-devel
+    - fastjet-contrib
+    - fastjet-contrib-devel
   run_exports:
     - ${{ pin_subpackage("delphes", upper_bound="x.x.x") }}
 
